@@ -94,19 +94,22 @@ def run_match():
        # ==========================================================
     # 7. RETURN: add the amounts, so Claude can explain with numbers
     # ==========================================================
-    # 7a. Look up the PO values for each invoice (like a Dictionary in C#)
+    # 7a. Look up the PO values for each invoice 
     po_info = pos.set_index("po_number")
+    
     inv["po_vendor"]    = inv["po_number"].map(po_info["vendor"])
     inv["po_price"]     = inv["po_number"].map(po_info["unit_price"])
     inv["qty_received"] = inv["po_number"].map(rcpt_sum.set_index("po_number")["qty_received"])
+    inv["overcharge"] = ((inv["unit_price"] - inv["po_price"]) * inv["qty_billed"]).round(2)
 
     # 7b. Choose the columns to send back
     result = inv[["invoice_number", "vendor", "po_number", "status", "reasons",
                   "po_vendor", "po_price", "unit_price",
-                  "qty_billed", "qty_received", "calc_total", "invoice_total"]]
+                  "qty_billed", "qty_received", "calc_total", "invoice_total", "overcharge"]]
 
     # 7c. Empty values (NaN) break JSON, so change them to None (null)
     return result.astype(object).where(result.notna(), None)
 
 if __name__ == "__main__":
     print(run_match())
+
