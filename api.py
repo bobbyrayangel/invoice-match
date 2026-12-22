@@ -1,11 +1,67 @@
-from fastapi import FastAPI
-from match import run_match
-app = FastAPI()
+# ============================================================
+# SECTION 1: IMPORTS - bring in the tools we need
+# (like "using" in C#)
+# ============================================================
+from pathlib import Path                      # builds file paths
+import json                                   # turns Python data into JSON text
+import anthropic                              # talks to Claude
+from dotenv import load_dotenv                # reads the .env file
+from fastapi import FastAPI, HTTPException    # makes the web API
+from match import run_match                   # YOUR invoice checker
 
+# ============================================================
+# SECTION 2: SETUP - runs one time, when the server starts
+# ============================================================
+load_dotenv(Path(__file__).parent / "RAG" / ".env")   # load the API key
+client = anthropic.Anthropic()                        # connection to Claude
+app = FastAPI()                                       # the web app
+
+
+# ============================================================
+# SECTION 3: /match - show the invoices
+# Try: /match   or   /match?status=hold
+# ============================================================
 @app.get("/match")
-def match(status: str | None = None):
+def match(status: str | None = None):         # status is optional
+    df = run_match()                          # check all invoices
+    if status:                                # did the user ask for a status?
+        df = df[df["status"] == status.upper()]   # keep only those rows
+    return df.to_dict(orient="records")       # send back as JSON
+
+
+# ============================================================
+# SECTION 4: /explain - Claude explains ONE held invoice
+# Try: /explain/INV-7781
+# ============================================================
+@app.get("/explain/{invoice_number}")
+def explain(invoice_number: str):             # the value comes from the URL
+
+    # STEP A: find the invoice
     df = run_match()
-    if status:
-        df = df[df["status"] == status.upper()]
-        print(df.columns)
-    return df.to_dict(orient="records")
+    rows = df[df["invoice_number"] == invoice_number.upper()]
+
+    # STEP B: not found? Stop and send a 404 error
+    if rows.empty:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+
+    # STEP C: not on hold? Stop here. No Claude call, no cost
+    held = rows[rows["status"] == "HOLD"]
+    if held.empty:
+        return {"invoice_number": invoice_number.upper(), "explanation": "This invoice is not on hold."}
+
+    # STEP D: turn the rows into JSON text, so Claude can read them
+    data = json.dumps(held.to_dict(orient="records"), default=str)
+
+    # STEP E: ask Claude
+    msg = client.messages.create(
+        model="claude-haiku-5-5",             # which Claude model
+        max_tokens=300,                       # limit on the answer length
+        messages=[{
+            "role": "user",
+            "content": "You are an AP clerk. Explain in 2 sentences why this invoice is on hold. Use only the data below.\n\n" + data,
+        }],
+    )
+
+    # STEP F: take the text from the reply and send it back
+    text = "".join(b.text for b in msg.content if b.type == "text")
+    return {"invoice_number": invoice_number.upper(), "explanation": text}
