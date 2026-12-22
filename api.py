@@ -53,15 +53,31 @@ def explain(invoice_number: str):             # the value comes from the URL
     data = json.dumps(held.to_dict(orient="records"), default=str)
 
     # STEP E: ask Claude
-    msg = client.messages.create(
-        model="claude-haiku-5-5",             # which Claude model
-        max_tokens=300,                       # limit on the answer length
-        messages=[{
-            "role": "user",
-            "content": "You are an AP clerk. Explain in 2 sentences why this invoice is on hold. Use only the data below.\n\n" + data,
-        }],
-    )
+    #msg = client.messages.create(
+        #model="claude-haiku-5-5",             # which Claude model
+        #max_tokens=300,                       # limit on the answer length
+        #messages=[{
+            #"role": "user",
+            #"content": "You are an AP clerk. Explain in 2 sentences why this invoice is on hold. Use only the data below.\n\n" + data,
+        #}],
+    #)
+    # STEP E: ask Claude. If the call fails, send a clear error
+    try:
+        msg = client.messages.create(
+            model="claude-haiku-5-5",
+            max_tokens=300,
+            messages=[{
+                "role": "user",
+                "content": "You are an AP clerk. Explain in 2 sentences why this invoice is on hold. Use only the data below.\n\n" + data,
+            }],
+        )
+    except anthropic.APIError as ex:
+        print("Claude error:", ex)            # details for you, in the terminal
+        raise HTTPException(status_code=502, detail="Claude is not available")
 
+    # show the token counts in the terminal
+    print("input tokens:", msg.usage.input_tokens)
+    print("output tokens:", msg.usage.output_tokens)
     # STEP F: take the text from the reply and send it back
     text = "".join(b.text for b in msg.content if b.type == "text")
     return {"invoice_number": invoice_number.upper(), "explanation": text}
