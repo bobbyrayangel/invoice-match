@@ -1,0 +1,8 @@
+po_number,vendor,item,unit,qty_ordered,unit_price,coa_required
+PO-1001,Midwest Minerals Supply,Magnesium Citrate,kg,500,3.85,yes
+PO-1002,Great Lakes Packaging,250ct Bottles,each,2000,0.42,no
+PO-1003,Ohio Valley Botanicals,Ashwagandha Extract,kg,100,28.50,yes
+PO-1004,Tri-State Labels Co,Bottle Labels,each,5000,0.06,no
+PO-1005,Midwest Minerals Supply,Zinc Gluconate,kg,200,6.10,yes
+PO-1006,Bluegrass Nutraceuticals,Vitamin D3 Powder,kg,50,42.00,yes
+PO-1007,Great Lakes Packaging,Bottle Caps,each,2000,0.03,no

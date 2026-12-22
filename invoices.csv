@@ -1,0 +1,11 @@
+invoice_number,vendor,po_number,invoice_date,qty_billed,unit_price,invoice_total
+INV-7781,Midwest Minerals Supply,PO-1001,2026-11-05,500,4.10,2050.00
+GLP-4410,Great Lakes Packaging,PO-1002,2026-11-12,2000,0.42,840.00
+OVB-209,Ohio Valley Botanicals,PO-1003,2026-11-08,100,28.50,2850.00
+TSL-5521,Tri-State Labels Co,PO-1004,2026-11-09,5000,0.06,300.00
+TSL-5521,Tri-State Labels Co,PO-1004,2026-11-16,5000,0.06,300.00
+MM-8830,Midwest Minerals Supply,PO-1005,2026-11-14,200,6.10,1220.00
+BN-1150,Bluegrass Nutraceuticals,PO-1006,2026-11-15,50,42.00,2100.00
+KC-0042,Kentucky Chemical Corp,PO-1099,2026-11-15,40,15.00,600.00
+GLP-4415,Great Lakes Packaging,PO-1004,2026-11-17,1000,0.06,60.00
+GLP-4422,Great Lakes Packaging,PO-1007,2026-11-18,2000,0.03,66.00
