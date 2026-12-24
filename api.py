@@ -52,20 +52,11 @@ def explain(invoice_number: str):             # the value comes from the URL
     # STEP D: turn the rows into JSON text, so Claude can read them
     data = json.dumps(held.to_dict(orient="records"), default=str)
 
-    # STEP E: ask Claude
-    #msg = client.messages.create(
-        #model="claude-haiku-5-5",             # which Claude model
-        #max_tokens=300,                       # limit on the answer length
-        #messages=[{
-            #"role": "user",
-            #"content": "You are an AP clerk. Explain in 2 sentences why this invoice is on hold. Use only the data below.\n\n" + data,
-        #}],
-    #)
     # STEP E: ask Claude. If the call fails, send a clear error
     try:
         msg = client.messages.create(
             model="claude-haiku-5-5",
-            max_tokens=300,
+            max_tokens=2000,
             messages=[{
                 "role": "user",
                 "content": "You are an AP clerk. Explain in 2 sentences why this invoice is on hold. Use only the data below.\n\n" + data,
@@ -78,6 +69,12 @@ def explain(invoice_number: str):             # the value comes from the URL
     # show the token counts in the terminal
     print("input tokens:", msg.usage.input_tokens)
     print("output tokens:", msg.usage.output_tokens)
+    print("TOTAL tokens:", msg.usage.input_tokens + msg.usage.output_tokens)
+    print("stop reason:", msg.stop_reason)
+
+    if msg.stop_reason != "end_turn":
+        raise HTTPException(status_code=502, detail=msg.stop_reason)
+
     # STEP F: take the text from the reply and send it back
     text = "".join(b.text for b in msg.content if b.type == "text")
     return {"invoice_number": invoice_number.upper(), "explanation": text}
