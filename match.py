@@ -115,10 +115,11 @@ def run_match():
     inv["po_vendor"]    = inv["po_number"].map(po_info["vendor"])
     inv["po_price"]     = inv["po_number"].map(po_info["unit_price"])
     inv["qty_received"] = inv["po_number"].map(rcpt_sum.set_index("po_number")["qty_received"])
+    inv["po_qty_billed"] = inv["po_number"].map(billed_sum.set_index("po_number")["qty_billed"])
     inv["overcharge"] = ((inv["unit_price"] - inv["po_price"]) * inv["qty_billed"]).round(2)
 
     # 7b. Choose the columns to send back
-    result = inv[["invoice_number", "vendor", "po_number", "status", "reasons", "po_vendor", "po_price", "unit_price", "qty_billed", "qty_received", "calc_total", "invoice_total", "overcharge"]].copy()
+    result = inv[["invoice_number", "vendor", "po_number", "status", "reasons", "po_vendor", "po_price", "unit_price", "qty_billed", "qty_received", "po_qty_billed", "calc_total", "invoice_total", "overcharge"]].copy()
    
     # 7c. Empty values (NaN) break JSON, so change them to None (null)
     return result.astype(object).where(result.notna(), None)
