@@ -2,6 +2,7 @@
 # 1. SETUP: file paths and settings
 # ==========================================================
 from pathlib import Path
+import re                       # finds and replaces text patterns
 import pandas as pd
 
 script_dir = Path(__file__).resolve().parent
@@ -11,21 +12,34 @@ rec_path = script_dir / "receipts.csv"
 
 TOL = 0.01  # price tolerance
 
+def normalize_header(h):
+    """Change ' PO Number ' or 'PO-Number' to 'po_number'."""
+    return re.sub(r"[^a-z0-9]+", "_", h.strip().lower()).strip("_")
+
+def load_csv(path, required):
+    """Read one CSV file, clean its headers, and check its columns."""
+    df = pd.read_csv(path)
+    df.columns = [normalize_header(c) for c in df.columns]
+    missing = [c for c in required if c not in df.columns]
+    if missing:
+        raise ValueError(f"{path.name}: missing column(s): {', '.join(missing)}. "
+                         f"Found: {', '.join(df.columns)}.")
+    return df
+
 def run_match():
-
-
-# ==========================================================
-# 2. LOAD: read the 3 files
-# ==========================================================
-    pos  = pd.read_csv(pos_path)   # POs
-    inv  = pd.read_csv(inv_path)   # invoices
-    rcpt = pd.read_csv(rec_path)   # receipts
+    # ==========================================================
+    # 2. LOAD: read the 3 files
+    # ==========================================================
+    pos  = load_csv(pos_path, ["po_number", "vendor", "unit_price"])
+    inv  = load_csv(inv_path, ["invoice_number", "vendor", "po_number",
+                               "qty_billed", "unit_price", "invoice_total"])
+    rcpt = load_csv(rec_path, ["po_number", "qty_received"])
 
     inv["row_id"] = inv.index      # ID for each invoice row
 
-# ==========================================================
-# 3. MATCH: join POs to invoices
-# ==========================================================
+    # ==========================================================
+    # 3. MATCH: join POs to invoices
+    # ==========================================================
     merged = pos.merge(inv, on="po_number", how="outer",
                     suffixes=("_po", "_inv"), indicator=True)
 
@@ -34,6 +48,7 @@ def run_match():
     not_billed = merged[merged["_merge"] == "left_only"]   # PO, no invoice
     missing    = merged[merged["_merge"] != "both"]        # all unmatched
 
+   
     # ==========================================================
     # 4. CHECKS: find the problems
     # ==========================================================
