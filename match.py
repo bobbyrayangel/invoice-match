@@ -26,14 +26,15 @@ def load_csv(path, required):
                          f"Found: {', '.join(df.columns)}.")
     return df
 
-def run_match():
+def run_match(pos_file = pos_path, inv_file = inv_path, rec_file = rec_path):   # Main matching function using the given PO file name and folder path.
+
     # ==========================================================
     # 2. LOAD: read the 3 files
     # ==========================================================
-    pos  = load_csv(pos_path, ["po_number", "vendor", "unit_price"])
-    inv  = load_csv(inv_path, ["invoice_number", "vendor", "po_number",
+    pos  = load_csv(pos_file, ["po_number", "vendor", "unit_price"])
+    inv  = load_csv(inv_file, ["invoice_number", "vendor", "po_number",
                                "qty_billed", "unit_price", "invoice_total"])
-    rcpt = load_csv(rec_path, ["po_number", "qty_received"])
+    rcpt = load_csv(rec_file, ["po_number", "qty_received"])
 
     inv["row_id"] = inv.index      # ID for each invoice row
 
@@ -125,5 +126,8 @@ def run_match():
     return result.astype(object).where(result.notna(), None)
 
 if __name__ == "__main__":
-    print(run_match())
+    print(run_match())  # for testing, run the match and print the result
+
+          
+
 
