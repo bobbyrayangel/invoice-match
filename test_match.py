@@ -3,8 +3,19 @@ from match import run_match
 def test_overcharge():
     # 1. Run your match function
     df = run_match()
+    
+    # 2. Keep only the row for INV-7781
     row = df[df["invoice_number"] == "INV-7781"]
+
+    # 2a. Check the overcharge amount
     assert row["overcharge"].iloc[0] == 125.00
+
+    # 3. Check the status
+    assert row["status"].iloc[0] == "HOLD"
+
+    # 4. Check the reason
+    assert row["reasons"].iloc[0] == "PRICE"    
+
 
 def test_status():
     # 1. Run your match function
