@@ -1,4 +1,4 @@
-from match import run_match
+from match import run_match, normalize_header
 
 def test_overcharge():
     # 1. Run your match function
@@ -47,4 +47,12 @@ def test_two_invoices_one_po():
     # 5. match.py already added both invoices (60 + 60 units).
     #    Each row shows that PO total, so we read it from the first row.
     assert row["po_qty_billed"].iloc[0] == 120
+
+    # At the bottom of the file, with no spaces before "def"
+
+def test_normalize_header():
+    # Messy text goes in, clean text must come out
+    assert normalize_header(" PO Number ") == normalize_header("PO-Number") == "po_number"
+
    
+
