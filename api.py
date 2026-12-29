@@ -2,6 +2,7 @@
 # SECTION 1: IMPORTS - bring in the tools we need
 # (like "using" in C#)
 # ============================================================
+from ast import Try
 from pathlib import Path                      # builds file paths
 import json                                   # turns Python data into JSON text
 import anthropic                              # talks to Claude
@@ -23,7 +24,12 @@ app = FastAPI()                                       # the web app
 # ============================================================
 @app.get("/match")
 def match(status: str | None = None):         # status is optional
-    df = run_match()                          # check all invoices
+       # Check all invoices. If a CSV file is bad, send a clear error
+    try:
+        df = run_match()   # TEMPORARY: wrong file on purpose
+    except ValueError as ex:                               # the error type from load_csv
+        raise HTTPException(status_code=500, detail=str(ex))
+                                             # check all invoices
     if status:                                # did the user ask for a status?
         df = df[df["status"] == status.upper()]   # keep only those rows
     return df.to_dict(orient="records")       # send back as JSON
