@@ -1,3 +1,4 @@
+import pytest    # gives us pytest.raises, which checks for errors
 from match import run_match, normalize_header
 
 def test_overcharge():
@@ -15,7 +16,6 @@ def test_overcharge():
 
     # 4. Check the reason
     assert row["reasons"].iloc[0] == "PRICE"    
-
 
 def test_status():
     # 1. Run your match function
@@ -48,11 +48,19 @@ def test_two_invoices_one_po():
     #    Each row shows that PO total, so we read it from the first row.
     assert row["po_qty_billed"].iloc[0] == 120
 
-    # At the bottom of the file, with no spaces before "def"
-
 def test_normalize_header():
     # Messy text goes in, clean text must come out
     assert normalize_header(" PO Number ") == normalize_header("PO-Number") == "po_number"
 
-   
+def test_missing_file():
+    # The receipts file does not exist, so Python cannot open it
+    with pytest.raises(FileNotFoundError, match="missing_receipts"):
+        run_match("test_data/pos.csv", "test_data/invoices.csv", "test_data/missing_receipts.csv")
+
+def test_missing_column():
+    # The file exists, but it is a PO file, so it has no qty_received column
+    with pytest.raises(ValueError, match="qty_received"):
+        run_match(rec_file="test_data/pos.csv")
+        
+
 
