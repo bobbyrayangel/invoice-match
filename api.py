@@ -1,8 +1,6 @@
 # ============================================================
 # SECTION 1: IMPORTS - bring in the tools we need
-# (like "using" in C#)
 # ============================================================
-from ast import Try
 from pathlib import Path                      # builds file paths
 import json                                   # turns Python data into JSON text
 import anthropic                              # talks to Claude
@@ -17,7 +15,6 @@ load_dotenv(Path(__file__).parent / "RAG" / ".env")   # load the API key
 client = anthropic.Anthropic()                        # connection to Claude
 app = FastAPI()                                       # the web app
 
-
 # ============================================================
 # SECTION 3: /match - show the invoices
 # Try: /match   or   /match?status=hold
@@ -26,10 +23,10 @@ app = FastAPI()                                       # the web app
 def match(status: str | None = None):         # status is optional
        # Check all invoices. If a CSV file is bad, send a clear error
     try:
-        df = run_match()   # TEMPORARY: wrong file on purpose
-    except ValueError as ex:                               # the error type from load_csv
-        raise HTTPException(status_code=500, detail=str(ex))
-                                             # check all invoices
+        df = run_match()               #check all the invoices 
+    except (ValueError, FileNotFoundError) as ex:                 # the error type from load_csv
+        raise HTTPException(status_code=500, detail=str(ex))  # stop and send the error
+                                            
     if status:                                # did the user ask for a status?
         df = df[df["status"] == status.upper()]   # keep only those rows
     return df.to_dict(orient="records")       # send back as JSON
@@ -41,10 +38,12 @@ def match(status: str | None = None):         # status is optional
 # ============================================================
 @app.get("/explain/{invoice_number}")
 def explain(invoice_number: str):             # the value comes from the URL
-
-    # STEP A: find the invoice
-    df = run_match()
-    rows = df[df["invoice_number"] == invoice_number.upper()]
+    
+    try:    # STEP A: find the invoice
+        df = run_match()   # TEMPORARY: wrong file on purpose
+        rows = df[df["invoice_number"] == invoice_number.upper()]
+    except (ValueError, FileNotFoundError) as ex:                # the error type from load_csv
+        raise HTTPException(status_code=500, detail=str(ex)) #stop and send the error
 
     # STEP B: not found? Stop and send a 404 error
     if rows.empty:
