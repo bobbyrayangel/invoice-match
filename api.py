@@ -40,7 +40,7 @@ def match(status: str | None = None):         # status is optional
 def explain(invoice_number: str):             # the value comes from the URL
     
     try:    # STEP A: find the invoice
-        df = run_match()   # TEMPORARY: wrong file on purpose
+        df = run_match()   
         rows = df[df["invoice_number"] == invoice_number.upper()]
     except (ValueError, FileNotFoundError) as ex:                # the error type from load_csv
         raise HTTPException(status_code=500, detail=str(ex)) #stop and send the error
