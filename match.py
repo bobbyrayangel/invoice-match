@@ -20,6 +20,10 @@ def load_csv(path, required):
     """Read one CSV file, clean its headers, and check its columns."""
         # Accept plain text or a Path: always turn it into a Path
     path = Path(path)  # whether you pass a plain text string ("pos.csv") or a Path object, it is converted into a Path object so it works reliably.
+        # Stop early if the file is not there.
+    # Show only the file name, not the full folder path.
+    if not path.exists():
+        raise FileNotFoundError(f"{path.name}: file not found")
     df = pd.read_csv(path)
     df.columns = [normalize_header(c) for c in df.columns]
     missing = [c for c in required if c not in df.columns]
