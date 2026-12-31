@@ -1,17 +1,20 @@
 # ============================================================
 # SECTION 1: IMPORTS - bring in the tools we need
 # ============================================================
+import os                                     # reads secret values from the environment
 from pathlib import Path                      # builds file paths
 import json                                   # turns Python data into JSON text
 import anthropic                              # talks to Claude
 from dotenv import load_dotenv                # reads the .env file
-from fastapi import FastAPI, HTTPException    # makes the web API
+from fastapi import FastAPI, Header, HTTPException    # makes the web API
 from match import run_match                   # YOUR invoice checker
 
 # ============================================================
 # SECTION 2: SETUP - runs one time, when the server starts
 # ============================================================
+                  
 load_dotenv(Path(__file__).parent / "RAG" / ".env")   # load the API key
+APP_KEY = os.getenv("APP_KEY")                        # the secret password for /explain
 client = anthropic.Anthropic()                        # connection to Claude
 app = FastAPI()                                       # the web app
 
@@ -40,8 +43,10 @@ def match(status: str | None = None):         # status is optional
 # Try: /explain/INV-7781
 # ============================================================
 @app.get("/explain/{invoice_number}")
-def explain(invoice_number: str):             # the value comes from the URL
-    
+def explain(invoice_number: str, x_app_key: str | None = Header(default=None)):            # the value comes from the URL
+        # LOGIN: no password on the server, or a wrong password from the user? Stop here
+    if not APP_KEY or x_app_key != APP_KEY:
+        raise HTTPException(status_code=401, detail="Wrong or missing key")
     try:    # STEP A: find the invoice
         df = run_match()   
         rows = df[df["invoice_number"] == invoice_number.upper()]
