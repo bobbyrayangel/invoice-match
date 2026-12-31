@@ -51,6 +51,7 @@ def explain(invoice_number: str):             # the value comes from the URL
     # STEP B: not found? Stop and send a 404 error
     if rows.empty:
         raise HTTPException(status_code=404, detail="Invoice not found")
+
     # STEP C: not on hold? Stop here. No Claude call, no cost
     held = rows[rows["status"] == "HOLD"]
     if held.empty:
@@ -61,14 +62,24 @@ def explain(invoice_number: str):             # the value comes from the URL
 
     # STEP E: ask Claude. If the call fails, send a clear error
     try:
-        msg = client.messages.create(
+                msg = client.messages.create(
             model="claude-haiku-5-5",
             max_tokens=2000,
+            system=(
+                "You are an AP clerk. Explain in 2 sentences. "
+                "Sentence 1: why the invoice is on hold, based on the 'reasons' field. Also include the po_number and invoice_number and vendor"
+                "Sentence 2: what the AP clerk must check next. "
+                "Do not mention checks that passed. "
+                # YOUR rules: put your other 3 sentences here
+                "If you dont know, say 'I don't know'. "
+                "Do not make up information. "
+            ),
             messages=[{
                 "role": "user",
-                "content": "You are an AP clerk. Explain in 2 sentences why this invoice is on hold. Use only the data below.\n\n" + data,
+                "content": data,
             }],
         )
+        
     except anthropic.APIError as ex:
         print("Claude error:", ex)            # details for you, in the terminal
         raise HTTPException(status_code=502, detail="Claude is not available")
