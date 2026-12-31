@@ -23,8 +23,12 @@ app = FastAPI()                                       # the web app
 # Try: /match   or   /match?status=hold
 # ============================================================
 @app.get("/match")
-def match(status: str | None = None):         # status is optional
-       # Check all invoices. If a CSV file is bad, send a clear error
+def match(status: str | None = None, x_app_key: str | None = Header(default=None)):
+       # LOGIN: no password on the server, or a wrong password from the user? Stop here
+        
+    if not APP_KEY or x_app_key != APP_KEY:
+            raise HTTPException(status_code=401, detail="Wrong or missing key")
+    # Check all invoices. If a CSV file is bad, send a clear error
     try:
         df = run_match()               #check all the invoices 
     except (ValueError, FileNotFoundError) as ex:                 # the error type from load_csv
@@ -72,12 +76,11 @@ def explain(invoice_number: str, x_app_key: str | None = Header(default=None)): 
             max_tokens=2000,
             system=(
                 "You are an AP clerk. Explain in 2 sentences. "
-                "Sentence 1: why the invoice is on hold, based on the 'reasons' field. Also include the po_number and invoice_number and vendor"
-                "Sentence 2: what the AP clerk must check next. "
-                "Do not mention checks that passed. "
-                # YOUR rules: put your other 3 sentences here
-                "If you dont know, say 'I don't know'. "
-                "Do not make up information. "
+                "Sentence 1: why the invoice is on hold, based on the 'reasons' field. Also include the po_number and invoice_number and vendor "
+                "Sentence 2:  what the AP clerk must check next.  "
+                " Do not mention checks that passed.  "
+                " If you dont know, say 'I don't know'. "
+                " Do not make up information. "
             ),
             messages=[{
                 "role": "user",
