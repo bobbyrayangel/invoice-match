@@ -26,10 +26,13 @@ def match(status: str | None = None):         # status is optional
         df = run_match()               #check all the invoices 
     except (ValueError, FileNotFoundError) as ex:                 # the error type from load_csv
         raise HTTPException(status_code=500, detail=str(ex))  # stop and send the error
-                                            
+
     if status:                                # did the user ask for a status?
-        df = df[df["status"] == status.upper()]   # keep only those rows
-    return df.to_dict(orient="records")       # send back as JSON
+        # Only OK and HOLD exist. Any other word is a mistake by the user
+        if status.upper() not in ["OK", "HOLD"]:
+            raise HTTPException(status_code=400, detail="status must be ok or hold")
+        df = df[df["status"] == status.upper()]   # keep only those rows                                        
+    return df.to_dict(orient="records")       # send back as
 
 
 # ============================================================
@@ -48,7 +51,6 @@ def explain(invoice_number: str):             # the value comes from the URL
     # STEP B: not found? Stop and send a 404 error
     if rows.empty:
         raise HTTPException(status_code=404, detail="Invoice not found")
-
     # STEP C: not on hold? Stop here. No Claude call, no cost
     held = rows[rows["status"] == "HOLD"]
     if held.empty:
