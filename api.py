@@ -120,3 +120,9 @@ def explain(invoice_number: str, x_app_key: str | None = Header(default=None)): 
     # STEP F: take the text from the reply and send it back
     text = "".join(b.text for b in msg.content if b.type == "text")
     return {"invoice_number": invoice_number.upper(), "explanation": text}
+
+@app.get("/health")
+def health():
+
+
+    return {"status": "ok"}
