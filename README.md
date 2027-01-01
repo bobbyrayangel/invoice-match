@@ -55,7 +55,8 @@ Set it up (Mac):
 
 python3 -m venv .venv
 source .venv/bin/activate
-pip install pandas fastapi uvicorn anthropic python-dotenv pytest
+pip install pandas fastapi uvicorn anthropic python-dotenv
+pip install pytest
 
 Run the checks:
 
@@ -68,14 +69,15 @@ python -m pytest test_match.py
 Start the API:
 
 uvicorn api:app --reload
-Then open http://127.0.0.1:8000/match?status=hold in a browser.
+Then open http://127.0.0.1:8000/docs#/default in a browser.
 To use /explain, you need your own Claude API key. Put it in a file at RAG/.env:
 ANTHROPIC_API_KEY=your-key-here
+APP_KEY =make-your-own-password   # the secret password for /explain
+/match and /explain need this key, in the x-app-key box.
 
 What I want to do next
 
 • Write more tests and automate them with pytest in a CI/CD pipeline
 • Add better error messages 
-• Add a login
 • Put it online
 • Test how good Claude's explanations are
