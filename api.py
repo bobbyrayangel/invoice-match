@@ -2,6 +2,7 @@
 # SECTION 1: IMPORTS - bring in the tools we need
 # ============================================================
 import os                                     # reads secret values from the environment
+import time                                   # for timing the Claude call
 from pathlib import Path                      # builds file paths
 import json                                   # turns Python data into JSON text
 import anthropic                              # talks to Claude
@@ -14,9 +15,13 @@ from match import run_match                   # YOUR invoice checker
 # ============================================================
                   
 load_dotenv(Path(__file__).parent / "RAG" / ".env")   # load the API key
-APP_KEY = os.getenv("APP_KEY")                        # the secret password for /explain
+APP_KEY = os.getenv("APP_KEY")                        # the secret password for /explain AND /match
 client = anthropic.Anthropic()                        # connection to Claude
 app = FastAPI()                                       # the web app
+# RATE LIMIT: stops too many paid Claude calls
+MAX_CALLS = 5          # how many calls we allow
+WINDOW_SECONDS = 60     # in this many seconds
+call_times = []         # the notebook: an EMPTY list, to hold the time of each call
 
 # ============================================================
 # SECTION 3: /match - show the invoices
@@ -68,6 +73,17 @@ def explain(invoice_number: str, x_app_key: str | None = Header(default=None)): 
 
     # STEP D: turn the rows into JSON text, so Claude can read them
     data = json.dumps(held.to_dict(orient="records"), default=str)
+        # RATE LIMIT: too many calls in the last minute? Stop here. No Claude call, no cost
+    now = time.time()                   # the time now, in seconds
+
+    # Clean the notebook: while the OLDEST time is too old, remove it
+    while call_times and now - call_times[0] >= WINDOW_SECONDS:
+        call_times.pop(0)               # remove the first (oldest) time
+
+    # Is the notebook full? Then say no
+    if len(call_times) >= MAX_CALLS:    
+        raise HTTPException(status_code=429, detail="Too many requests")
+    call_times.append(now)              # write down this call
 
     # STEP E: ask Claude. If the call fails, send a clear error
     try:
